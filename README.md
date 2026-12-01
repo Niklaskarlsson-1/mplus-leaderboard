@@ -3,6 +3,8 @@
 En topplista för World of Warcraft Mythic+ byggd med React, TypeScript och Vite.
 Data hämtas live från Raider.IO:s öppna API.
 
+[![Prova live](https://img.shields.io/badge/%E2%96%B6%20Prova%20live-mplus--leaderboard.onrender.com-c69b6d?style=for-the-badge)](https://mplus-leaderboard.onrender.com)
+
 ## Funktioner
 
 - Topp 100 runs per säsong, region (värld, EU, US, KR, TW) och dungeon

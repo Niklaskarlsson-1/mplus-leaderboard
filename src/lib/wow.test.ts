@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classColor, classSlug, formatDuration, qualityColor, titleFromSlug } from './wow.ts';
+import { classColor, classSlug, formatDuration, parseCharacterQuery, qualityColor, realmSlug, titleFromSlug } from './wow.ts';
 
 describe('formatDuration', () => {
   it('visar minuter och sekunder', () => {
@@ -52,5 +52,26 @@ describe('titleFromSlug', () => {
 
   it('behåller småord med liten bokstav inuti namnet', () => {
     expect(titleFromSlug('den-of-the-dragon')).toBe('Den of the Dragon');
+  });
+});
+
+describe('karaktärssök', () => {
+  it('skriver realms som Raider.IO gör', () => {
+    expect(realmSlug('Tarren Mill')).toBe('tarren-mill');
+    expect(realmSlug("Kel'Thuzad")).toBe('kelthuzad');
+    expect(realmSlug('  Sylvanas ')).toBe('sylvanas');
+  });
+
+  it('delar upp "Namn-Realm" vid första bindestrecket', () => {
+    expect(parseCharacterQuery('Rooiben-Sylvanas')).toEqual({ name: 'Rooiben', realm: 'sylvanas' });
+    expect(parseCharacterQuery('Andymeow-Tarren Mill')).toEqual({ name: 'Andymeow', realm: 'tarren-mill' });
+    expect(parseCharacterQuery('Kush-Azjol-Nerub')).toEqual({ name: 'Kush', realm: 'azjol-nerub' });
+  });
+
+  it('avvisar sökningar utan namn eller realm', () => {
+    expect(parseCharacterQuery('Rooiben')).toBeNull();
+    expect(parseCharacterQuery('-Sylvanas')).toBeNull();
+    expect(parseCharacterQuery('Rooiben-')).toBeNull();
+    expect(parseCharacterQuery('Två ord-Sylvanas')).toBeNull();
   });
 });

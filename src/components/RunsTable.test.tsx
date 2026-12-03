@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ROUTER_FUTURE } from '../lib/router.ts';
 import type { Ranking } from '../lib/types.ts';
 import { makeMember, makeRanking } from '../test/fixtures.ts';
-import { RunsTable } from './RunsTable.tsx';
+import { RunsTable, TimerBar } from './RunsTable.tsx';
 
 // RunsTable innehåller <Link>, som kräver en router runt sig.
 function renderTable(rankings: Ranking[]) {
@@ -77,5 +77,22 @@ describe('RunsTable', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Visa fler' }));
     expect(bodyRows()).toHaveLength(45);
     expect(screen.queryByRole('button', { name: 'Visa fler' })).not.toBeInTheDocument();
+  });
+});
+
+describe('TimerBar', () => {
+  it('visar hur stor del av tidsgränsen som användes', () => {
+    render(<TimerBar clearMs={1_500_000} timerMs={2_000_000} />);
+    const bar = screen.getByRole('img', { name: '75 % av tidsgränsen' });
+    expect(bar).not.toHaveClass('over');
+    expect(bar.querySelector('.timer-fill')).toHaveStyle({ width: '75%' });
+    expect(bar.querySelectorAll('.timer-mark')).toHaveLength(2);
+  });
+
+  it('fyller hela stapeln och blir röd när tiden gick ut', () => {
+    render(<TimerBar clearMs={2_200_000} timerMs={2_000_000} />);
+    const bar = screen.getByRole('img', { name: '110 % av tidsgränsen' });
+    expect(bar).toHaveClass('over');
+    expect(bar.querySelector('.timer-fill')).toHaveStyle({ width: '100%' });
   });
 });

@@ -81,3 +81,31 @@ export function titleFromSlug(slug: string): string {
 export function formatNumber(n: number): string {
   return n.toLocaleString('sv-SE');
 }
+
+/** "Tarren Mill" -> "tarren-mill", "Kel'Thuzad" -> "kelthuzad", som Raider.IO skriver realms. */
+export function realmSlug(realm: string): string {
+  return realm
+    .trim()
+    .toLowerCase()
+    .replace(/['’()]/g, '')
+    .replace(/\s+/g, '-');
+}
+
+/**
+ * Tolkar en sökning som "Rooiben-Sylvanas" eller "Andymeow-Tarren Mill".
+ * Namnet kommer före det första bindestrecket, resten är realmen.
+ */
+export function parseCharacterQuery(input: string): { name: string; realm: string } | null {
+  const i = input.indexOf('-');
+  if (i < 0) return null;
+  const name = input.slice(0, i).trim();
+  const realm = realmSlug(input.slice(i + 1));
+  if (!name || !realm || /\s/.test(name)) return null;
+  return { name, realm };
+}
+
+/** Tid kvar som andel av tidsgränsen som krävs för +2 och +3. */
+export const UPGRADE_THRESHOLDS = [
+  { chests: 3, share: 0.6 },
+  { chests: 2, share: 0.8 },
+];

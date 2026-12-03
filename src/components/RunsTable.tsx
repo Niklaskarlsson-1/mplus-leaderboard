@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cdnUrl, characterPath, PAGE_SIZE } from '../lib/api.ts';
 import type { Ranking, RosterMember } from '../lib/types.ts';
-import { classColor, formatDate, formatDuration, ROLE_ORDER } from '../lib/wow.ts';
+import { classColor, formatDate, formatDuration, ROLE_ORDER, UPGRADE_THRESHOLDS } from '../lib/wow.ts';
 import { RoleIcon } from './RoleIcon.tsx';
 
 function sortRoster(roster: RosterMember[]): RosterMember[] {
@@ -20,6 +20,28 @@ function Member({ m }: { m: RosterMember }) {
       <RoleIcon role={m.role} />
       <span className="member-name" style={{ color: classColor(c.class.slug) }}>{c.name}</span>
     </Link>
+  );
+}
+
+/**
+ * Stapel som visar hur stor del av tidsgränsen gruppen använde.
+ * Strecken markerar hur snabbt man måste vara för +3 och +2.
+ */
+export function TimerBar({ clearMs, timerMs }: { clearMs: number; timerMs: number }) {
+  const used = clearMs / timerMs;
+  const pct = Math.round(used * 100);
+  return (
+    <span
+      className={`timer-bar${used > 1 ? ' over' : ''}`}
+      role="img"
+      aria-label={`${pct} % av tidsgränsen`}
+      title={`${pct} % av tidsgränsen`}
+    >
+      <span className="timer-fill" style={{ width: `${Math.min(used, 1) * 100}%` }} />
+      {UPGRADE_THRESHOLDS.map((t) => (
+        <span key={t.chests} className="timer-mark" style={{ left: `${t.share * 100}%` }} />
+      ))}
+    </span>
   );
 }
 
@@ -79,6 +101,7 @@ export function RunsTable({ rankings }: { rankings: Ranking[] }) {
                     <span className={timed ? 'remaining' : 'remaining over'}>
                       {formatDuration(Math.abs(run.time_remaining_ms))} {timed ? 'kvar' : 'över'}
                     </span>
+                    <TimerBar clearMs={run.clear_time_ms} timerMs={run.keystone_time_ms} />
                   </td>
                   <td>
                     <div className="roster">

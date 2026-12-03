@@ -92,6 +92,18 @@ describe('LeaderboardPage', () => {
     expect(runUrls(fetch).some((u) => u.searchParams.get('region') === 'eu')).toBe(true);
   });
 
+  it('visar sökrutan och spelarna med flest runs', async () => {
+    mockApi();
+    renderPage();
+
+    const panel = (await screen.findByRole('heading', { name: 'Flest runs' })).closest('section')!;
+    // Varje sida i mocken har nya spelare med en run var; listan visar högst åtta.
+    expect(panel.querySelectorAll('li')).toHaveLength(8);
+    expect(panel).toHaveTextContent('1 run');
+    expect(panel).not.toHaveTextContent('1 runs');
+    expect(screen.getByRole('search', { name: 'Sök karaktär' })).toBeInTheDocument();
+  });
+
   it('visar ett felmeddelande när Raider.IO inte svarar', async () => {
     mockApi(500);
     renderPage();

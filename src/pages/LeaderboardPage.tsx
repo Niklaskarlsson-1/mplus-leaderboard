@@ -1,8 +1,10 @@
 import { useSearchParams } from 'react-router-dom';
+import { CharacterSearch } from '../components/CharacterSearch.tsx';
 import { Filters } from '../components/Filters.tsx';
 import { ErrorBox, Loading, Shell } from '../components/Layout.tsx';
 import { RunsTable } from '../components/RunsTable.tsx';
 import { SpecChart } from '../components/SpecChart.tsx';
+import { TopPlayers } from '../components/TopPlayers.tsx';
 import { cdnUrl, fetchStaticData, fetchTopRuns } from '../lib/api.ts';
 import type { Ranking, Region, Season } from '../lib/types.ts';
 import { useAsync } from '../lib/useAsync.ts';
@@ -51,12 +53,15 @@ function Leaderboard({ seasons }: { seasons: Season[] }) {
 
   return (
     <Shell heroImage={heroImage ? cdnUrl(heroImage) : undefined}>
-      <header className="hero">
-        <p className="eyebrow">{season.name} · {regionLabel}</p>
-        <h1>Mythic+ Topplista</h1>
-        <p className="hero-sub">
-          {selectedDungeon ? selectedDungeon.name : 'De högsta nycklarna i alla dungeons'}
-        </p>
+      <header className="hero hero-split">
+        <div>
+          <p className="eyebrow">{season.name} · {regionLabel}</p>
+          <h1>Mythic+ Topplista</h1>
+          <p className="hero-sub">
+            {selectedDungeon ? selectedDungeon.name : 'De högsta nycklarna i alla dungeons'}
+          </p>
+        </div>
+        <CharacterSearch defaultRegion={region} />
       </header>
 
       <Filters
@@ -77,7 +82,10 @@ function Leaderboard({ seasons }: { seasons: Season[] }) {
           <Summary rankings={runs.data} showDungeon={dungeon === 'all'} />
           <div className="content-grid">
             <RunsTable key={`${season.slug}-${region}-${dungeon}`} rankings={runs.data} />
-            <SpecChart rankings={runs.data} />
+            <div className="side-col">
+              <SpecChart rankings={runs.data} />
+              <TopPlayers rankings={runs.data} />
+            </div>
           </div>
         </>
       )}

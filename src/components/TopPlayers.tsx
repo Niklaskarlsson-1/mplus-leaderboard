@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { characterPath } from '../lib/api.ts';
 import { topPlayers } from '../lib/stats.ts';
 import type { Ranking } from '../lib/types.ts';
-import { classColor } from '../lib/wow.ts';
+import { classTextColor } from '../lib/wow.ts';
 import { RoleIcon } from './RoleIcon.tsx';
 
 /** Spelarna som finns med i flest av topplistans runs. */
@@ -26,7 +26,7 @@ export function TopPlayers({ rankings }: { rankings: Ranking[] }) {
             <span className="tp-rank">{i + 1}</span>
             <Link className="tp-player" to={characterPath(p.region, p.realm, p.name)}>
               <RoleIcon role={p.role} />
-              <span className="tp-name" style={{ color: classColor(p.classSlug) }}>{p.name}</span>
+              <span className="tp-name" style={{ color: classTextColor(p.classSlug) }}>{p.name}</span>
               <span className="tp-meta muted">{p.spec} · {p.realmName}</span>
             </Link>
             <span className="tp-runs">

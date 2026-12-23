@@ -98,7 +98,7 @@ export async function fetchCharacter(
   } catch (err) {
     // Raider.IO svarar 400 när karaktären inte finns.
     if (err instanceof Error && err.message.includes('400')) {
-      throw new Error(`Hittade ingen karaktär som heter ${name} på ${realm} (${region.toUpperCase()}).`);
+      throw new Error(`Hittade ingen karaktär som heter ${name} på ${realm} (${region.toUpperCase()}).`, { cause: err });
     }
     throw err;
   }

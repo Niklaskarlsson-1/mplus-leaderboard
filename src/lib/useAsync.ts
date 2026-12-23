@@ -14,6 +14,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T
 
   useEffect(() => {
     let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ett nytt anrop ska visa laddning direkt
     setState({ status: 'loading' });
     fn().then(
       (data) => active && setState({ status: 'success', data }),

@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { ROUTER_FUTURE } from '../lib/router.ts';
 import { makeRanking, makeStaticData, mockFetch } from '../test/fixtures.ts';
 import { LeaderboardPage } from './LeaderboardPage.tsx';
 
@@ -14,7 +13,7 @@ function LocationProbe() {
 
 function renderPage(url = '/') {
   return render(
-    <MemoryRouter initialEntries={[url]} future={ROUTER_FUTURE}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/" element={<LeaderboardPage />} />
       </Routes>

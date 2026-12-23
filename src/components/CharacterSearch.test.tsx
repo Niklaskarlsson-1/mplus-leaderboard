@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { ROUTER_FUTURE } from '../lib/router.ts';
 import type { Region } from '../lib/types.ts';
 import { CharacterSearch } from './CharacterSearch.tsx';
 
@@ -12,7 +11,7 @@ function LocationProbe() {
 
 function renderSearch(defaultRegion: Region = 'world') {
   render(
-    <MemoryRouter future={ROUTER_FUTURE}>
+    <MemoryRouter>
       <Routes>
         <Route path="*" element={<CharacterSearch defaultRegion={defaultRegion} />} />
       </Routes>

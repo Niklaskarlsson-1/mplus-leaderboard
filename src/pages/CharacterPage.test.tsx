@@ -1,13 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { ROUTER_FUTURE } from '../lib/router.ts';
 import { makeProfile, mockFetch } from '../test/fixtures.ts';
 import { CharacterPage } from './CharacterPage.tsx';
 
 function renderPage(url = '/character/eu/sylvanas/Rooiben') {
   return render(
-    <MemoryRouter initialEntries={[url]} future={ROUTER_FUTURE}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/character/:region/:realm/:name" element={<CharacterPage />} />
       </Routes>

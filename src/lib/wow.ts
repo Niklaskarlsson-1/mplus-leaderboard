@@ -21,6 +21,19 @@ export function classColor(slug: string): string {
   return CLASS_COLORS[slug] ?? '#9aa3b8';
 }
 
+/** Ljusare varianter av de klassfärger som inte når kontrasten 4,5:1 som text på mörk botten. */
+const CLASS_TEXT_COLORS: Record<string, string> = {
+  'death-knight': '#F0576F',
+  'demon-hunter': '#C56BE6',
+  evoker: '#45B39B',
+  shaman: '#4A9DF5',
+};
+
+/** Klassfärgen att använda för text. */
+export function classTextColor(slug: string): string {
+  return CLASS_TEXT_COLORS[slug] ?? classColor(slug);
+}
+
 export const REGIONS: { value: Region; label: string }[] = [
   { value: 'world', label: 'Hela världen' },
   { value: 'eu', label: 'Europa' },

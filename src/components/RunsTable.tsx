@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cdnUrl, characterPath, PAGE_SIZE } from '../lib/api.ts';
 import type { Ranking, RosterMember } from '../lib/types.ts';
-import { classColor, formatDate, formatDuration, ROLE_ORDER, UPGRADE_THRESHOLDS } from '../lib/wow.ts';
+import { classTextColor, formatDate, formatDuration, ROLE_ORDER, UPGRADE_THRESHOLDS } from '../lib/wow.ts';
 import { RoleIcon } from './RoleIcon.tsx';
 
 function sortRoster(roster: RosterMember[]): RosterMember[] {
@@ -18,7 +18,7 @@ function Member({ m }: { m: RosterMember }) {
       title={`${c.name} – ${c.spec.name} ${c.class.name} (${c.realm.name}-${c.region.short_name})`}
     >
       <RoleIcon role={m.role} />
-      <span className="member-name" style={{ color: classColor(c.class.slug) }}>{c.name}</span>
+      <span className="member-name" style={{ color: classTextColor(c.class.slug) }}>{c.name}</span>
     </Link>
   );
 }

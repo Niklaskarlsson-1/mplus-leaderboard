@@ -28,7 +28,7 @@ Data hämtas live från Raider.IO:s öppna API.
 - **Vite** för utveckling och bygge
 - Egen `useAsync`-hook för laddning, fel och data
 - Enkel cache i minnet så att filterbyten går snabbt
-- **Vitest + React Testing Library** med 64 tester
+- **Vitest + React Testing Library** med 77 tester
 
 ## Kom igång
 

@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { ROUTER_FUTURE } from '../lib/router.ts';
 import type { Ranking } from '../lib/types.ts';
 import { makeMember, makeRanking } from '../test/fixtures.ts';
 import { RunsTable, TimerBar } from './RunsTable.tsx';
@@ -10,7 +9,7 @@ import { RunsTable, TimerBar } from './RunsTable.tsx';
 // RunsTable innehåller <Link>, som kräver en router runt sig.
 function renderTable(rankings: Ranking[]) {
   return render(
-    <MemoryRouter future={ROUTER_FUTURE}>
+    <MemoryRouter>
       <RunsTable rankings={rankings} />
     </MemoryRouter>
   );

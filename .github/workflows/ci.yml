@@ -25,7 +25,7 @@ jobs:
 
     steps:
       - name: Hämta koden
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Installera Node.js
         uses: actions/setup-node@v4

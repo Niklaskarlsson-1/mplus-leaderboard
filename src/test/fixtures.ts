@@ -83,6 +83,7 @@ export function makeSeason(overrides: Partial<Season> = {}): Season {
     name: 'Testsäsong',
     short_name: 'TS',
     is_main_season: true,
+    starts: { us: '2026-01-01T00:00:00Z', eu: '2026-01-01T00:00:00Z', kr: '2026-01-01T00:00:00Z', tw: '2026-01-01T00:00:00Z' },
     dungeons: [
       {
         id: 1,

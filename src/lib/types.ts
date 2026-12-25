@@ -19,6 +19,8 @@ export interface Season {
   name: string;
   short_name: string;
   is_main_season: boolean;
+  /** Startdatum per region. Saknas (null) när det inte är bestämt. */
+  starts: Partial<Record<Exclude<Region, 'world'>, string | null>>;
   dungeons: Dungeon[];
 }
 

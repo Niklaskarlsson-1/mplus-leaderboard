@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { makeRanking, makeStaticData, mockFetch } from '../test/fixtures.ts';
+import { makeRanking, makeSeason, makeStaticData, mockFetch } from '../test/fixtures.ts';
 import { LeaderboardPage } from './LeaderboardPage.tsx';
 
 /** Visar aktuell URL så att testerna kan kontrollera att filtren hamnar där. */
@@ -22,10 +22,10 @@ function renderPage(url = '/') {
   );
 }
 
-function mockApi(runsStatus = 200) {
+function mockApi(runsStatus = 200, staticData = makeStaticData()) {
   const fetch = vi.fn(
     mockFetch({
-      'static-data': () => ({ body: makeStaticData() }),
+      'static-data': () => ({ body: staticData }),
       'mythic-plus/runs': () =>
         runsStatus === 200
           ? { body: { rankings: [makeRanking({ level: 25, score: 561.3, dungeon: 'Den of Nalorakk' })] } }
@@ -56,6 +56,23 @@ describe('LeaderboardPage', () => {
 
     const select = await screen.findByLabelText('Säsong');
     expect(select.querySelectorAll('option')).toHaveLength(1);
+  });
+
+  it('väljer den pågående säsongen när nästa redan finns i listan', async () => {
+    const upcoming = makeSeason({ slug: 'season-next', name: 'Nästa säsong', starts: { us: '2999-01-01T00:00:00Z' } });
+    const fetch = mockApi(200, { seasons: [upcoming, ...makeStaticData().seasons] });
+    renderPage('/?season=season-next');
+
+    expect(await screen.findByText('Testsäsong · Hela världen')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Nästa säsong' })).not.toBeInTheDocument();
+    expect(runUrls(fetch)[0].searchParams.get('season')).toBe('season-test');
+  });
+
+  it('säger till när ingen säsong har börjat', async () => {
+    mockApi(200, { seasons: [makeSeason({ starts: {} })] });
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ingen säsong har börjat än');
   });
 
   it('läser filtren från URL:en', async () => {

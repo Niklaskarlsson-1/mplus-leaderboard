@@ -6,34 +6,37 @@ import { RunsTable } from '../components/RunsTable.tsx';
 import { SpecChart } from '../components/SpecChart.tsx';
 import { TopPlayers } from '../components/TopPlayers.tsx';
 import { cdnUrl, fetchStaticData, fetchTopRuns } from '../lib/api.ts';
+import { startedSeasons } from '../lib/season.ts';
 import type { Ranking, Region, Season } from '../lib/types.ts';
 import { useAsync } from '../lib/useAsync.ts';
 import { REGIONS } from '../lib/wow.ts';
 
 export function LeaderboardPage() {
   const staticData = useAsync(fetchStaticData, []);
+  const [params] = useSearchParams();
 
   if (staticData.status === 'loading') return <Shell><Loading text="Hämtar säsonger…" /></Shell>;
   if (staticData.status === 'error') {
     return <Shell><ErrorBox message={`Kunde inte hämta data: ${staticData.error}`} /></Shell>;
   }
 
-  // Visa bara riktiga säsonger, inte specialvarianter som "Break the Meta".
-  const seasons = staticData.data.seasons.filter((s) => s.is_main_season);
-  return <Leaderboard seasons={seasons} />;
+  const regionParam = params.get('region');
+  const region: Region = isRegion(regionParam) ? regionParam : 'world';
+  const seasons = startedSeasons(staticData.data.seasons, region);
+  if (seasons.length === 0) return <Shell><ErrorBox message="Ingen säsong har börjat än." /></Shell>;
+
+  return <Leaderboard seasons={seasons} region={region} />;
 }
 
 function isRegion(value: string | null): value is Region {
   return REGIONS.some((r) => r.value === value);
 }
 
-function Leaderboard({ seasons }: { seasons: Season[] }) {
+function Leaderboard({ seasons, region }: { seasons: Season[]; region: Region }) {
   // Filtren ligger i URL:en (?season=…&region=…&dungeon=…), så de finns kvar
   // när man går tillbaka från en karaktär och kan delas som länk.
   const [params, setParams] = useSearchParams();
   const season = seasons.find((s) => s.slug === params.get('season')) ?? seasons[0];
-  const regionParam = params.get('region');
-  const region: Region = isRegion(regionParam) ? regionParam : 'world';
   const dungeonParam = params.get('dungeon') ?? 'all';
   const dungeon = season.dungeons.some((d) => d.slug === dungeonParam) ? dungeonParam : 'all';
 

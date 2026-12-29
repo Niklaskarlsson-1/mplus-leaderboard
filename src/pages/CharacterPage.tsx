@@ -1,23 +1,26 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Gear } from '../components/Gear.tsx';
 import { ErrorBox, Loading, Shell } from '../components/Layout.tsx';
 import { RoleIcon } from '../components/RoleIcon.tsx';
-import { cdnUrl, fetchCharacter, renderUrl } from '../lib/api.ts';
-import type { BestRun, CharacterProfile, RaidProgress, RankSet, Role } from '../lib/types.ts';
+import { fetchCharacter, renderUrl } from '../lib/api.ts';
+import type { BestRun, CharacterProfile, RaidProgress, Role } from '../lib/types.ts';
 import { useAsync } from '../lib/useAsync.ts';
+import { useTitle } from '../lib/useTitle.ts';
 import {
-  classColor,
   classSlug,
+  classTextColor,
   formatDate,
   formatDuration,
   formatNumber,
   ROLE_LABELS,
+  ROLE_ORDER,
   titleFromSlug,
 } from '../lib/wow.ts';
 
 export function CharacterPage() {
   const { region = '', realm = '', name = '' } = useParams();
+  useTitle(name);
   const profile = useAsync(() => fetchCharacter(region, realm, name), [region, realm, name]);
 
   return (
@@ -45,7 +48,7 @@ function BackLink() {
         }
       }}
     >
-      ← Tillbaka till topplistan
+      Tillbaka till topplistan
     </Link>
   );
 }
@@ -57,60 +60,45 @@ const ROLE_FROM_API: Record<CharacterProfile['active_spec_role'], Role> = {
 };
 
 function Character({ c }: { c: CharacterProfile }) {
-  const color = classColor(classSlug(c.class));
   const season = c.mythic_plus_scores_by_season[0];
   const render = renderUrl(c.thumbnail_url);
-  const role = ROLE_FROM_API[c.active_spec_role];
 
   return (
     <>
-      <header className="char-hero" style={{ ['--class-color' as string]: color }}>
-        {render && <CharacterRender src={render} />}
-        <div className="char-hero-info">
-          <img className="char-avatar" src={c.thumbnail_url} alt="" width={84} height={84} />
-          <div>
-            <p className="eyebrow">
-              {c.realm} · {c.region.toUpperCase()}
-              {c.guild && <> · &lt;{c.guild.name}&gt;</>}
-            </p>
-            <h1 className="char-name" style={{ color }}>{c.name}</h1>
-            <p className="hero-sub">
-              <RoleIcon role={role} /> {c.race} {c.active_spec_name} {c.class}
-            </p>
+      <header className="char-head">
+        <div>
+          <h1 style={{ color: classTextColor(classSlug(c.class)) }}>{c.name}</h1>
+          <p className="lead">
+            <RoleIcon role={ROLE_FROM_API[c.active_spec_role]} /> {c.race} {c.active_spec_name} {c.class}
+            <br />
+            {c.guild && <>&lt;{c.guild.name}&gt; </>}{c.realm}, {c.region.toUpperCase()}
+          </p>
+          <dl className="facts">
+            <Fact label="Mythic+ poäng" value={season ? season.scores.all.toFixed(1) : '–'} color={season?.segments.all.color} />
+            <Fact label="Världsrank" value={rankText(c.mythic_plus_ranks.overall.world)} />
+            <Fact label="Item level" value={String(c.gear.item_level_equipped)} />
+            <Fact label="Achievements" value={formatNumber(c.achievement_points)} />
+          </dl>
+          <div className="char-actions">
+            <a className="button" href={c.profile_url} target="_blank" rel="noreferrer">Öppna på Raider.IO</a>
+            {c.talentLoadout?.loadout_text && <CopyTalents text={c.talentLoadout.loadout_text} />}
           </div>
         </div>
-
-        <div className="char-stats">
-          <HeroStat
-            label="Mythic+ poäng"
-            value={season ? season.scores.all.toFixed(1) : '–'}
-            color={season?.segments.all.color}
-          />
-          <HeroStat label="Item level" value={String(c.gear.item_level_equipped)} />
-          <HeroStat label="Världsrank" value={rankText(c.mythic_plus_ranks.overall.world)} />
-          <HeroStat label="Achievements" value={formatNumber(c.achievement_points)} />
-        </div>
-
-        <div className="char-actions">
-          <a className="button-ghost" href={c.profile_url} target="_blank" rel="noreferrer">
-            Öppna på Raider.IO ↗
-          </a>
-          {c.talentLoadout?.loadout_text && <CopyTalents text={c.talentLoadout.loadout_text} />}
-        </div>
+        {render && <CharacterRender src={render} />}
       </header>
 
-      <div className="char-grid">
-        <Gear items={c.gear.items} itemLevel={c.gear.item_level_equipped} />
-        <div className="char-side">
-          {season && <ScorePanel c={c} />}
-          <RaidPanel raids={c.raid_progression} />
+      <div className="columns">
+        <Gear items={c.gear.items} />
+        <div>
+          {season && <Scores c={c} />}
+          <Raids raids={c.raid_progression} />
         </div>
       </div>
 
-      <BestRuns runs={c.mythic_plus_best_runs} />
-      <RecentRuns runs={c.mythic_plus_recent_runs} />
+      <CharacterRuns title="Bästa runs per dungeon" runs={bestFirst(c.mythic_plus_best_runs)} />
+      <CharacterRuns title="Senaste runs" runs={c.mythic_plus_recent_runs} />
 
-      <p className="muted small updated">
+      <p className="muted">
         Senast uppdaterad av Raider.IO {new Date(c.last_crawled_at).toLocaleString('sv-SE')}
       </p>
     </>
@@ -121,14 +109,15 @@ function Character({ c }: { c: CharacterProfile }) {
 function CharacterRender({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
-  return <img className="char-render" src={src} alt="" onError={() => setFailed(true)} />;
+  // Lazy: i mobil är bilden dold med CSS, och då hämtas den inte alls.
+  return <div className="char-render"><img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /></div>;
 }
 
-function HeroStat({ label, value, color }: { label: string; value: string; color?: string }) {
+function Fact({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <div className="hero-stat">
-      <span className="stat-label">{label}</span>
-      <span className="hero-stat-value" style={color ? { color } : undefined}>{value}</span>
+    <div>
+      <dt>{label}</dt>
+      <dd style={color ? { color } : undefined}>{value}</dd>
     </div>
   );
 }
@@ -141,7 +130,8 @@ function CopyTalents({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
-      className="button-ghost"
+      type="button"
+      className="button"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);
@@ -149,181 +139,125 @@ function CopyTalents({ text }: { text: string }) {
       }}
       title="Klistra in i spelets talent-fönster under Import"
     >
-      {copied ? 'Kopierat ✓' : 'Kopiera talanger'}
+      {copied ? 'Kopierat' : 'Kopiera talanger'}
     </button>
   );
 }
 
-function ScorePanel({ c }: { c: CharacterProfile }) {
-  const season = c.mythic_plus_scores_by_season[0];
-  const roles: Role[] = ['tank', 'healer', 'dps'];
-  const ranks = c.mythic_plus_ranks;
-
-  const rankRow = (label: string, r?: RankSet) =>
-    r && r.world > 0 ? (
-      <tr>
-        <th>{label}</th>
-        <td>{rankText(r.world)}</td>
-        <td>{rankText(r.region)}</td>
-        <td>{rankText(r.realm)}</td>
-      </tr>
-    ) : null;
+function Scores({ c }: { c: CharacterProfile }) {
+  const { segments } = c.mythic_plus_scores_by_season[0];
+  const played = ROLE_ORDER.filter((r) => segments[r].score > 0);
+  const ranks = [
+    { label: 'Alla klasser', rank: c.mythic_plus_ranks.overall },
+    { label: c.class, rank: c.mythic_plus_ranks.class },
+  ].filter(({ rank }) => rank?.world > 0);
 
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Mythic+ poäng</h2>
-      </div>
+    <section aria-labelledby="scores-title">
+      <h2 id="scores-title">Mythic+ poäng</h2>
       <ul className="role-scores">
-        {roles.map((r) => {
-          const seg = season.segments[r];
-          return (
-            <li key={r} className={seg.score > 0 ? '' : 'inactive'}>
-              <span className="role-label"><RoleIcon role={r} /> {ROLE_LABELS[r]}</span>
-              <span className="role-score" style={seg.score > 0 ? { color: seg.color } : undefined}>
-                {seg.score > 0 ? seg.score.toFixed(1) : '–'}
-              </span>
-            </li>
-          );
-        })}
+        {played.map((r) => (
+          <li key={r}>
+            <span><RoleIcon role={r} /> {ROLE_LABELS[r]}</span>
+            <strong className="role-score" style={{ color: segments[r].color }}>{segments[r].score.toFixed(1)}</strong>
+          </li>
+        ))}
       </ul>
-
-      <table className="rank-table">
-        <thead>
-          <tr>
-            <th />
-            <th>Världen</th>
-            <th>Region</th>
-            <th>Realm</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rankRow('Totalt', ranks.overall)}
-          {rankRow(c.class, ranks.class)}
-        </tbody>
-      </table>
+      {ranks.length > 0 && (
+        <table className="plain">
+          <thead>
+            <tr>
+              <th>Plats bland</th>
+              <th className="num">Världen</th>
+              <th className="num">Region</th>
+              <th className="num">Realm</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ranks.map(({ label, rank }) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td className="num">{rankText(rank.world)}</td>
+                <td className="num">{rankText(rank.region)}</td>
+                <td className="num">{rankText(rank.realm)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }
 
-function RaidPanel({ raids }: { raids: Record<string, RaidProgress> }) {
+function Raids({ raids }: { raids: Record<string, RaidProgress> }) {
   // "tier-…" är sammanslagningar som Raider.IO gör; visa bara riktiga raids.
   const entries = Object.entries(raids).filter(([slug, r]) => !slug.startsWith('tier-') && r.summary);
   if (entries.length === 0) return null;
 
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Raid-progress</h2>
-      </div>
-      <ul className="raid-list">
-        {entries.map(([slug, r]) => {
-          const pct = (r.mythic_bosses_killed / r.total_bosses) * 100;
-          return (
-            <li key={slug}>
-              <div className="raid-top">
-                <span>{titleFromSlug(slug)}</span>
-                <span className="raid-summary">{r.summary}</span>
-              </div>
-              <span className="raid-track" aria-hidden>
-                <span className="raid-bar" style={{ width: `${pct}%` }} />
-              </span>
-            </li>
-          );
-        })}
+    <section aria-labelledby="raids-title">
+      <h2 id="raids-title">Raid</h2>
+      <ul className="raids">
+        {entries.map(([slug, r]) => (
+          <li key={slug}>
+            <span>{titleFromSlug(slug)}</span>
+            <strong>{r.summary}</strong>
+          </li>
+        ))}
       </ul>
     </section>
   );
 }
 
-function BestRuns({ runs }: { runs: BestRun[] }) {
-  if (runs.length === 0) return null;
-  const sorted = [...runs].sort((a, b) => b.mythic_level - a.mythic_level || b.score - a.score);
-
-  return (
-    <section className="panel runs-panel">
-      <div className="panel-head">
-        <h2>Bästa runs per dungeon</h2>
-      </div>
-      <div className="best-runs">
-        {sorted.map((r) => {
-          const timed = r.num_keystone_upgrades > 0;
-          return (
-            <a
-              key={r.keystone_run_id}
-              className="best-run"
-              href={r.url}
-              target="_blank"
-              rel="noreferrer"
-              style={{ backgroundImage: `url("${cdnUrl(r.background_image_url)}")` }}
-            >
-              <span className="best-run-top">
-                <span className="best-run-dungeon">{r.dungeon}</span>
-                <span className={`best-run-level${timed ? '' : ' depleted'}`}>
-                  +{r.mythic_level}
-                  {timed && <span className="chests">{'★'.repeat(r.num_keystone_upgrades)}</span>}
-                </span>
-              </span>
-              <span className="best-run-bottom">
-                <span>{formatDuration(r.clear_time_ms)} <span className="muted">/ {formatDuration(r.par_time_ms)}</span></span>
-                <span className="best-run-score">{r.score.toFixed(1)}</span>
-              </span>
-            </a>
-          );
-        })}
-      </div>
-    </section>
-  );
+function bestFirst(runs: BestRun[]): BestRun[] {
+  return [...runs].sort((a, b) => b.mythic_level - a.mythic_level || b.score - a.score);
 }
 
-function RecentRuns({ runs }: { runs: BestRun[] }) {
+function CharacterRuns({ title, runs }: { title: string; runs: BestRun[] }) {
+  const id = useId();
   if (runs.length === 0) return null;
   return (
-    <section className="panel runs-panel">
-      <div className="panel-head">
-        <h2>Senaste runs</h2>
-      </div>
-      <div className="table-wrap">
-        <table className="runs compact">
-          <thead>
-            <tr>
-              <th>Dungeon</th>
-              <th>Nyckel</th>
-              <th>Tid</th>
-              <th>Spec</th>
-              <th className="num">Poäng</th>
-              <th className="num">Datum</th>
-            </tr>
-          </thead>
-          <tbody>
-            {runs.map((r) => {
-              const timed = r.num_keystone_upgrades > 0;
-              return (
-                <tr key={r.keystone_run_id}>
-                  <td>
-                    <span className="dungeon-cell">
-                      <img src={cdnUrl(r.icon_url)} alt="" width={24} height={24} loading="lazy" />
-                      <a href={r.url} target="_blank" rel="noreferrer">{r.dungeon}</a>
+    <section aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <table className="plain char-runs">
+        <thead>
+          <tr>
+            <th>Nyckel</th>
+            <th>Dungeon</th>
+            <th>Tid</th>
+            <th className="wide">Tidsgräns</th>
+            <th className="wide">Spec</th>
+            <th className="num">Poäng</th>
+            <th className="num wide">Datum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {runs.map((r) => {
+            const timed = r.num_keystone_upgrades > 0;
+            return (
+              <tr key={r.keystone_run_id}>
+                <td className="key">
+                  +{r.mythic_level}
+                  {timed && (
+                    <span className="chests" role="img" aria-label={`uppgraderad ${r.num_keystone_upgrades} steg`}>
+                      {'★'.repeat(r.num_keystone_upgrades)}
                     </span>
-                  </td>
-                  <td>
-                    <span className="key-level">+{r.mythic_level}</span>
-                    {timed && <span className="chests">{'★'.repeat(r.num_keystone_upgrades)}</span>}
-                  </td>
-                  <td className="time-cell">
-                    <span className={timed ? 'remaining' : 'remaining over'}>
-                      {formatDuration(r.clear_time_ms)}
-                    </span>
-                  </td>
-                  <td className="muted">{r.spec?.name ?? '–'}</td>
-                  <td className="num score">{r.score.toFixed(1)}</td>
-                  <td className="num muted">{formatDate(r.completed_at)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                  )}
+                </td>
+                <td><a href={r.url} target="_blank" rel="noreferrer">{r.dungeon}</a></td>
+                <td className={timed ? 'in-time' : 'over-time'}>
+                  {formatDuration(r.clear_time_ms)}
+                  {!timed && <span className="sr-only"> över tidsgränsen</span>}
+                </td>
+                <td className="wide muted">{formatDuration(r.par_time_ms)}</td>
+                <td className="wide muted">{r.spec?.name ?? '–'}</td>
+                <td className="num score">{r.score.toFixed(1)}</td>
+                <td className="num wide muted">{formatDate(r.completed_at)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </section>
   );
 }

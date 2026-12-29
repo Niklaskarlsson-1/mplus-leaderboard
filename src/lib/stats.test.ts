@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { makeMember, makeRanking } from '../test/fixtures.ts';
 import { countSpecs, topPlayers } from './stats.ts';

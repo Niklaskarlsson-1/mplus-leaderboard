@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import type { Region } from '../lib/types.ts';
+import { CharacterSearch } from './CharacterSearch.tsx';
 
-export function Shell({ children, heroImage }: { children: ReactNode; heroImage?: string }) {
+export function Shell({ children, region = 'world' }: { children: ReactNode; region?: Region }) {
   return (
     <div className="shell">
-      {heroImage && (
-        <div className="backdrop" style={{ backgroundImage: `url("${heroImage}")` }} aria-hidden />
-      )}
-      <main className="container">{children}</main>
+      <header className="site-head">
+        <Link to="/" className="brand">Mythic+ topplista</Link>
+        <CharacterSearch defaultRegion={region} />
+      </header>
+      <main>{children}</main>
       <footer className="footer">
         Data från <a href="https://raider.io" target="_blank" rel="noreferrer">Raider.IO</a>, föremål
         via <a href="https://www.wowhead.com" target="_blank" rel="noreferrer">Wowhead</a>.
@@ -16,17 +20,16 @@ export function Shell({ children, heroImage }: { children: ReactNode; heroImage?
   );
 }
 
+/** Tar lika mycket plats som innehållet som är på väg, så att sidan inte hoppar. */
 export function Loading({ text }: { text: string }) {
   return (
-    <div className="state" role="status">
-      <span className="spinner" aria-hidden /> {text}
-    </div>
+    <div className="loading" role="status">{text}</div>
   );
 }
 
 export function ErrorBox({ message }: { message: string }) {
   return (
-    <div className="state error" role="alert">
+    <div className="error-box" role="alert">
       {message}
     </div>
   );

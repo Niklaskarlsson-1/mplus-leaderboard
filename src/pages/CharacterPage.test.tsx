@@ -34,10 +34,10 @@ describe('CharacterPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Rooiben' })).toBeInTheDocument();
     expect(screen.getByText(/Dwarf Holy Paladin/)).toBeInTheDocument();
     expect(screen.getByText(/<Advance>/)).toBeInTheDocument();
-    // Poängen syns både överst och i healer-rutan
-    expect(screen.getByText('4394.6', { selector: '.hero-stat-value' })).toBeInTheDocument();
+    // Poängen syns både överst och på raden för healer
+    expect(screen.getByText('4394.6', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getByText('4394.6', { selector: '.role-score' })).toBeInTheDocument();
-    expect(screen.getByText('#4', { selector: '.hero-stat-value' })).toBeInTheDocument();
+    expect(screen.getByText('#4', { selector: 'dd' })).toBeInTheDocument();
   });
 
   it('visar utrustning med Wowhead-data för tooltips', async () => {

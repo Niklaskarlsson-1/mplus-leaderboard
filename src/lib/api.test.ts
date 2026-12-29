@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { makeProfile, makeRanking, mockFetch } from '../test/fixtures.ts';
 import { cdnUrl, characterPath, fetchCharacter, fetchTopRuns, PAGES, renderUrl } from './api.ts';

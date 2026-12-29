@@ -45,9 +45,20 @@ describe('LeaderboardPage', () => {
     renderPage();
 
     expect(screen.getByRole('status')).toHaveTextContent('Hämtar säsonger');
-    expect(await screen.findByText('Bästa runs')).toBeInTheDocument();
-    expect(screen.getByText('Testsäsong · Hela världen')).toBeInTheDocument();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getByText(/Testsäsong, hela världen/)).toBeInTheDocument();
     expect(screen.getAllByText('+25').length).toBeGreaterThan(0);
+  });
+
+  it('sammanfattar listan i en mening', async () => {
+    mockApi();
+    renderPage();
+
+    // Mocken ger samma svar för alla fem sidor, alltså fem runs.
+    await screen.findByRole('table');
+    expect(screen.getByText(/Testsäsong, hela världen/)).toHaveTextContent(
+      'Högsta nyckeln är +25. Vanligast är Den of Nalorakk, 5 av 5 runs.'
+    );
   });
 
   it('visar bara riktiga säsonger i säsongsväljaren', async () => {
@@ -63,7 +74,7 @@ describe('LeaderboardPage', () => {
     const fetch = mockApi(200, { seasons: [upcoming, ...makeStaticData().seasons] });
     renderPage('/?season=season-next');
 
-    expect(await screen.findByText('Testsäsong · Hela världen')).toBeInTheDocument();
+    expect(await screen.findByText(/Testsäsong, hela världen/)).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Nästa säsong' })).not.toBeInTheDocument();
     expect(runUrls(fetch)[0].searchParams.get('season')).toBe('season-test');
   });
@@ -79,8 +90,9 @@ describe('LeaderboardPage', () => {
     const fetch = mockApi();
     renderPage('/?region=eu&dungeon=murder-row');
 
-    expect(await screen.findByText('Testsäsong · Europa')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 }).nextSibling).toHaveTextContent('Murder Row');
+    expect(await screen.findByText(/Testsäsong, Europa/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Topp 100 i Murder Row' })).toBeInTheDocument();
+    expect(document.title).toBe('Topp 100 i Murder Row | Mythic+ topplista');
     const url = runUrls(fetch)[0];
     expect(url.searchParams.get('region')).toBe('eu');
     expect(url.searchParams.get('dungeon')).toBe('murder-row');
@@ -90,7 +102,7 @@ describe('LeaderboardPage', () => {
     const fetch = mockApi();
     renderPage('/?region=mars&dungeon=finns-inte');
 
-    await screen.findByText('Bästa runs');
+    await screen.findByRole('table');
     const url = runUrls(fetch)[0];
     expect(url.searchParams.get('region')).toBe('world');
     expect(url.searchParams.get('dungeon')).toBe('all');
@@ -99,12 +111,12 @@ describe('LeaderboardPage', () => {
   it('sparar valt filter i URL:en och hämtar ny data', async () => {
     const fetch = mockApi();
     renderPage();
-    await screen.findByText('Bästa runs');
+    await screen.findByRole('table');
 
     await userEvent.click(screen.getByRole('radio', { name: 'EU' }));
 
     expect(screen.getByTestId('location')).toHaveTextContent('region=eu');
-    expect(await screen.findByText('Testsäsong · Europa')).toBeInTheDocument();
+    expect(await screen.findByText(/Testsäsong, Europa/)).toBeInTheDocument();
     expect(runUrls(fetch).some((u) => u.searchParams.get('region') === 'eu')).toBe(true);
   });
 

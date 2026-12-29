@@ -67,13 +67,13 @@ export function classSlug(name: string): string {
   return name.toLowerCase().replace(/\s+/g, '-');
 }
 
-/** Färger för föremålskvalitet, som i spelet. */
+/** Färger för föremålskvalitet, som i spelet. Blått och lila är ljusare här, så att texten går att läsa. */
 export const QUALITY_COLORS: Record<number, string> = {
   0: '#9d9d9d', // poor
   1: '#ffffff', // common
   2: '#1eff00', // uncommon
-  3: '#0070dd', // rare
-  4: '#a335ee', // epic
+  3: '#4a9df5', // rare
+  4: '#c583f7', // epic
   5: '#ff8000', // legendary
   6: '#e6cc80', // artifact
   7: '#00ccff', // heirloom

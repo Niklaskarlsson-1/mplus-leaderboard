@@ -3,15 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mythic+ Topplista</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <!-- Wowheads tooltips: visar föremålets stats när man håller musen över det -->
-    <script>
-      const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };
-    </script>
-    <script src="https://wow.zamimg.com/js/tooltips.js" defer></script>
+    <title>Mythic+ topplista</title>
+    <meta name="description" content="De 100 bästa Mythic+-körningarna i World of Warcraft, med grupper, tider och karaktärssidor. Data från Raider.IO." />
+    <meta name="theme-color" content="#17181b" />
+    <meta property="og:title" content="Mythic+ topplista" />
+    <meta property="og:description" content="De 100 bästa Mythic+-körningarna i World of Warcraft, med grupper, tider och karaktärssidor." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mplus-leaderboard.onrender.com/" />
+    <meta property="og:image" content="https://mplus-leaderboard.onrender.com/og.png" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <!-- Hämtas medan JavaScriptet laddar, så att topplistan kommer fram tidigare. Samma adress som i api.ts. -->
+    <link rel="preload" as="fetch" crossorigin="anonymous" href="https://raider.io/api/v1/mythic-plus/static-data?expansion_id=11" />
   </head>
   <body>
     <div id="root"></div>

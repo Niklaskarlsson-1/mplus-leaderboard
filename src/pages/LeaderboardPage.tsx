@@ -1,27 +1,35 @@
 import { useSearchParams } from 'react-router-dom';
-import { CharacterSearch } from '../components/CharacterSearch.tsx';
 import { Filters } from '../components/Filters.tsx';
 import { ErrorBox, Loading, Shell } from '../components/Layout.tsx';
 import { RunsTable } from '../components/RunsTable.tsx';
 import { SpecChart } from '../components/SpecChart.tsx';
 import { TopPlayers } from '../components/TopPlayers.tsx';
-import { cdnUrl, fetchStaticData, fetchTopRuns } from '../lib/api.ts';
+import { fetchStaticData, fetchTopRuns } from '../lib/api.ts';
 import { startedSeasons } from '../lib/season.ts';
 import type { Ranking, Region, Season } from '../lib/types.ts';
 import { useAsync } from '../lib/useAsync.ts';
+import { useTitle } from '../lib/useTitle.ts';
 import { REGIONS } from '../lib/wow.ts';
 
 export function LeaderboardPage() {
   const staticData = useAsync(fetchStaticData, []);
   const [params] = useSearchParams();
-
-  if (staticData.status === 'loading') return <Shell><Loading text="Hämtar säsonger…" /></Shell>;
-  if (staticData.status === 'error') {
-    return <Shell><ErrorBox message={`Kunde inte hämta data: ${staticData.error}`} /></Shell>;
-  }
-
   const regionParam = params.get('region');
   const region: Region = isRegion(regionParam) ? regionParam : 'world';
+
+  if (staticData.status !== 'success') {
+    return (
+      <Shell region={region}>
+        <h1>Topp 100 i alla dungeons</h1>
+        {staticData.status === 'loading' ? (
+          <Loading text="Hämtar säsonger…" />
+        ) : (
+          <ErrorBox message={`Kunde inte hämta data: ${staticData.error}`} />
+        )}
+      </Shell>
+    );
+  }
+
   const seasons = startedSeasons(staticData.data.seasons, region);
   if (seasons.length === 0) return <Shell><ErrorBox message="Ingen säsong har börjat än." /></Shell>;
 
@@ -50,22 +58,17 @@ function Leaderboard({ seasons, region }: { seasons: Season[]; region: Region })
     [season.slug, region, dungeon]
   );
 
-  const selectedDungeon = season.dungeons.find((d) => d.slug === dungeon);
-  const heroImage = (selectedDungeon ?? season.dungeons[0])?.background_image_url;
-  const regionLabel = REGIONS.find((r) => r.value === region)?.label;
+  const title = `Topp 100 i ${season.dungeons.find((d) => d.slug === dungeon)?.name ?? 'alla dungeons'}`;
+  useTitle(title);
+  const regionLabel = region === 'world' ? 'hela världen' : REGIONS.find((r) => r.value === region)?.label;
 
   return (
-    <Shell heroImage={heroImage ? cdnUrl(heroImage) : undefined}>
-      <header className="hero hero-split">
-        <div>
-          <p className="eyebrow">{season.name} · {regionLabel}</p>
-          <h1>Mythic+ Topplista</h1>
-          <p className="hero-sub">
-            {selectedDungeon ? selectedDungeon.name : 'De högsta nycklarna i alla dungeons'}
-          </p>
-        </div>
-        <CharacterSearch defaultRegion={region} />
-      </header>
+    <Shell region={region}>
+      <h1>{title}</h1>
+      <p className="lead">
+        {season.name}, {regionLabel}.
+        {runs.status === 'success' && <Summary rankings={runs.data} showDungeon={dungeon === 'all'} />}
+      </p>
 
       <Filters
         seasons={seasons}
@@ -82,13 +85,10 @@ function Leaderboard({ seasons, region }: { seasons: Season[]; region: Region })
       {runs.status === 'error' && <ErrorBox message={`Kunde inte hämta data: ${runs.error}`} />}
       {runs.status === 'success' && (
         <>
-          <Summary rankings={runs.data} showDungeon={dungeon === 'all'} />
-          <div className="content-grid">
-            <RunsTable key={`${season.slug}-${region}-${dungeon}`} rankings={runs.data} />
-            <div className="side-col">
-              <SpecChart rankings={runs.data} />
-              <TopPlayers rankings={runs.data} />
-            </div>
+          <RunsTable key={`${season.slug}-${region}-${dungeon}`} rankings={runs.data} />
+          <div className="columns">
+            <SpecChart rankings={runs.data} />
+            <TopPlayers rankings={runs.data} />
           </div>
         </>
       )}
@@ -96,42 +96,27 @@ function Leaderboard({ seasons, region }: { seasons: Season[]; region: Region })
   );
 }
 
+/** En mening om listan, t.ex. "Högsta nyckeln är +25. Vanligast är Murder Row, 57 av 100 runs." */
 function Summary({ rankings, showDungeon }: { rankings: Ranking[]; showDungeon: boolean }) {
   if (rankings.length === 0) return null;
-
   const highestKey = Math.max(...rankings.map((r) => r.run.mythic_level));
-  const bestScore = Math.max(...rankings.map((r) => r.score));
-
-  const dungeonCounts = new Map<string, number>();
-  for (const { run } of rankings) {
-    dungeonCounts.set(run.dungeon.name, (dungeonCounts.get(run.dungeon.name) ?? 0) + 1);
-  }
-  const [topDungeon, topCount] = [...dungeonCounts].sort((a, b) => b[1] - a[1])[0];
-
   const timed = rankings.filter((r) => r.run.num_chests > 0).length;
+  const [name, count] = mostCommonDungeon(rankings);
 
   return (
-    <section className="summary" aria-label="Sammanfattning">
-      <div className="stat-tile">
-        <span className="stat-label">Högsta nyckel</span>
-        <span className="stat-value">+{highestKey}</span>
-      </div>
-      <div className="stat-tile">
-        <span className="stat-label">Bästa poäng</span>
-        <span className="stat-value">{bestScore.toFixed(1)}</span>
-      </div>
+    <>
+      {' '}Högsta nyckeln är <strong>+{highestKey}</strong>.{' '}
       {showDungeon ? (
-        <div className="stat-tile">
-          <span className="stat-label">Vanligaste dungeon</span>
-          <span className="stat-value stat-text">{topDungeon}</span>
-          <span className="stat-note">{topCount} av {rankings.length} runs</span>
-        </div>
+        <>Vanligast är <strong>{name}</strong>, {count} av {rankings.length} runs.</>
       ) : (
-        <div className="stat-tile">
-          <span className="stat-label">Inom tidsgränsen</span>
-          <span className="stat-value">{timed} / {rankings.length}</span>
-        </div>
+        <><strong>{timed} av {rankings.length}</strong> klarades inom tidsgränsen.</>
       )}
-    </section>
+    </>
   );
+}
+
+function mostCommonDungeon(rankings: Ranking[]): [name: string, count: number] {
+  const counts = new Map<string, number>();
+  for (const { run } of rankings) counts.set(run.dungeon.name, (counts.get(run.dungeon.name) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0];
 }

@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { iconUrl } from '../lib/api.ts';
 import type { GearItem, GearSlot } from '../lib/types.ts';
 import { qualityColor } from '../lib/wow.ts';
+import { showTooltips } from '../lib/wowhead.ts';
 
-// Samma uppställning som karaktärsfönstret i spelet.
-const LEFT: GearSlot[] = ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist'];
-const RIGHT: GearSlot[] = ['hands', 'waist', 'legs', 'feet', 'finger1', 'finger2', 'trinket1', 'trinket2'];
-const WEAPONS: GearSlot[] = ['mainhand', 'offhand'];
+// Samma ordning som i spelets karaktärsfönster.
+const SLOTS: GearSlot[] = [
+  'head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hands', 'waist',
+  'legs', 'feet', 'finger1', 'finger2', 'trinket1', 'trinket2', 'mainhand', 'offhand',
+];
 
 const SLOT_LABELS: Record<GearSlot, string> = {
   head: 'Huvud',
@@ -39,78 +41,45 @@ function wowheadData(item: GearItem): string {
   return parts.join('&');
 }
 
-function GearRow({ slot, item }: { slot: GearSlot; item?: GearItem }) {
-  if (!item) {
-    return (
-      <li className="gear-row empty-slot">
-        <span className="gear-icon placeholder" />
-        <span className="gear-info">
-          <span className="gear-slot">{SLOT_LABELS[slot]}</span>
-          <span className="muted">Tom</span>
-        </span>
-      </li>
-    );
-  }
-
-  const color = qualityColor(item.item_quality);
+function GearRow({ slot, item }: { slot: GearSlot; item: GearItem }) {
   const extras = [
     ...item.enchants_detail.map((e) => e.name.replace(/^Enchant \w+ - /, '')),
     ...item.gems_detail.map((g) => g.name),
   ];
 
   return (
-    <li className="gear-row">
+    <li>
       <a
-        className="gear-link"
         href={`https://www.wowhead.com/item=${item.item_id}`}
         data-wowhead={wowheadData(item)}
         target="_blank"
         rel="noreferrer"
       >
-        <span className="gear-icon" style={{ borderColor: color }}>
-          <img src={iconUrl(item.icon)} alt="" width={40} height={40} loading="lazy" />
-          <span className="gear-ilvl">{item.item_level}</span>
-        </span>
+        <img src={iconUrl(item.icon)} alt="" width={40} height={40} loading="lazy" />
         <span className="gear-info">
-          <span className="gear-name" style={{ color }}>{item.name}</span>
-          <span className="gear-extra">
-            <span className="gear-slot">{SLOT_LABELS[slot]}</span>
-            {extras.length > 0 && <span className="gear-enchant"> · {extras.join(' · ')}</span>}
-          </span>
+          <span className="gear-name" style={{ color: qualityColor(item.item_quality) }}>{item.name}</span>
+          <span className="muted">{SLOT_LABELS[slot]}</span>
+          {extras.length > 0 && <span className="gear-extra">{extras.join(', ')}</span>}
         </span>
+        <span className="num">{item.item_level}</span>
       </a>
     </li>
   );
 }
 
-export function Gear({ items, itemLevel }: { items: Partial<Record<GearSlot, GearItem>>; itemLevel: number }) {
-  // Be Wowhead leta upp nya länkar när utrustningen har ritats ut.
-  useEffect(() => {
-    window.$WowheadPower?.refreshLinks();
-  }, [items]);
-
-  const weapons = WEAPONS.filter((s) => items[s]);
+export function Gear({ items }: { items: Partial<Record<GearSlot, GearItem>> }) {
+  useEffect(showTooltips, [items]);
 
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Utrustning</h2>
-        <span className="ilvl-badge">{itemLevel} item level</span>
-      </div>
-      <div className="gear-grid">
-        <ul className="gear-col">
-          {LEFT.map((s) => <GearRow key={s} slot={s} item={items[s]} />)}
-        </ul>
-        <ul className="gear-col">
-          {RIGHT.map((s) => <GearRow key={s} slot={s} item={items[s]} />)}
-        </ul>
-      </div>
-      <ul className="gear-weapons">
-        {(weapons.length ? weapons : (['mainhand'] as GearSlot[])).map((s) => (
-          <GearRow key={s} slot={s} item={items[s]} />
-        ))}
+    <section aria-labelledby="gear-title">
+      <h2 id="gear-title">Utrustning</h2>
+      <p className="muted hover-hint">Håll musen över ett föremål för att se dess stats.</p>
+      <ul className="gear">
+        {SLOTS.map((slot) => {
+          const item = items[slot];
+          return item && <GearRow key={slot} slot={slot} item={item} />;
+        })}
       </ul>
-      <p className="muted small">Håll musen över ett föremål för att se dess stats.</p>
     </section>
   );
 }

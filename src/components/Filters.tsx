@@ -1,6 +1,6 @@
-import { cdnUrl } from '../lib/api.ts';
 import type { Region, Season } from '../lib/types.ts';
 import { REGIONS } from '../lib/wow.ts';
+import { Choice } from './Choice.tsx';
 
 interface Props {
   seasons: Season[];
@@ -12,60 +12,29 @@ interface Props {
   onDungeon: (slug: string) => void;
 }
 
+const REGION_OPTIONS = REGIONS.map((r) => ({
+  value: r.value,
+  label: r.value === 'world' ? 'Världen' : r.value.toUpperCase(),
+}));
+
 export function Filters({ seasons, season, region, dungeon, onSeason, onRegion, onDungeon }: Props) {
+  const dungeons = [
+    { value: 'all', label: 'Alla' },
+    ...season.dungeons.map((d) => ({ value: d.slug, label: d.name })),
+  ];
+
   return (
     <section className="filters" aria-label="Filter">
-      <div className="filter-row">
-        <label className="field">
-          <span>Säsong</span>
-          <select value={season.slug} onChange={(e) => onSeason(e.target.value)}>
-            {seasons.map((s) => (
-              <option key={s.slug} value={s.slug}>{s.name}</option>
-            ))}
-          </select>
-        </label>
-
-        <div className="field">
-          <span>Region</span>
-          <div className="segmented" role="radiogroup" aria-label="Region">
-            {REGIONS.map((r) => (
-              <button
-                key={r.value}
-                role="radio"
-                aria-checked={region === r.value}
-                className={region === r.value ? 'active' : ''}
-                onClick={() => onRegion(r.value)}
-              >
-                {r.value === 'world' ? 'Världen' : r.value.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="dungeon-pills" role="radiogroup" aria-label="Dungeon">
-        <button
-          role="radio"
-          aria-checked={dungeon === 'all'}
-          className={`pill${dungeon === 'all' ? ' active' : ''}`}
-          onClick={() => onDungeon('all')}
-        >
-          Alla dungeons
-        </button>
-        {season.dungeons.map((d) => (
-          <button
-            key={d.slug}
-            role="radio"
-            aria-checked={dungeon === d.slug}
-            className={`pill${dungeon === d.slug ? ' active' : ''}`}
-            onClick={() => onDungeon(d.slug)}
-            title={d.name}
-          >
-            <img src={cdnUrl(d.icon_url)} alt="" width={20} height={20} loading="lazy" />
-            {d.short_name}
-          </button>
-        ))}
-      </div>
+      <label className="season">
+        <span>Säsong</span>
+        <select value={season.slug} onChange={(e) => onSeason(e.target.value)}>
+          {seasons.map((s) => (
+            <option key={s.slug} value={s.slug}>{s.name}</option>
+          ))}
+        </select>
+      </label>
+      <Choice legend="Region" options={REGION_OPTIONS} value={region} onChange={onRegion} />
+      <Choice legend="Dungeon" options={dungeons} value={dungeon} onChange={onDungeon} />
     </section>
   );
 }

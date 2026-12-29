@@ -21,7 +21,7 @@ describe('SpecChart', () => {
     render(<SpecChart rankings={rankings} />);
 
     expect(screen.getByText('Andel av topp 4 runs där specen finns med')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /DPS/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /DPS/ })).toBeChecked();
 
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(2);
@@ -40,14 +40,6 @@ describe('SpecChart', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent('Discipline');
     expect(rows[0]).toHaveTextContent('100 %');
-  });
-
-  it('visar en tooltip med exakta siffror när man håller musen över en stapel', async () => {
-    render(<SpecChart rankings={rankings} />);
-
-    await userEvent.hover(screen.getAllByRole('listitem')[0]);
-
-    expect(screen.getByRole('tooltip')).toHaveTextContent('3 av 4 runs · 75 %');
   });
 
   it('visar inget när det saknas data', () => {

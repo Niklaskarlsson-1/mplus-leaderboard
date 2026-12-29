@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { CLASS_COLORS, classColor, classSlug, classTextColor, formatDuration, parseCharacterQuery, qualityColor, realmSlug, titleFromSlug } from './wow.ts';
 
@@ -27,6 +28,8 @@ describe('classSlug', () => {
   });
 });
 
+const BACKGROUND = '#17181b'; // --bg i styles.css
+
 /** Kontrast enligt WCAG 2.1. */
 function contrast(a: string, b: string): number {
   const luminance = (hex: string) => {
@@ -40,10 +43,8 @@ function contrast(a: string, b: string): number {
 }
 
 describe('classTextColor', () => {
-  it.each(Object.keys(CLASS_COLORS))('%s är läsbar på båda kortfärgerna', (slug) => {
-    for (const surface of ['#141824', '#1b2030']) {
-      expect(contrast(classTextColor(slug), surface)).toBeGreaterThanOrEqual(4.5);
-    }
+  it.each(Object.keys(CLASS_COLORS))('%s är läsbar på bakgrunden', (slug) => {
+    expect(contrast(classTextColor(slug), BACKGROUND)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -59,8 +60,11 @@ describe('classColor', () => {
 });
 
 describe('qualityColor', () => {
-  it('ger lila för epic och vitt för okänd kvalitet', () => {
-    expect(qualityColor(4)).toBe('#a335ee');
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])('kvalitet %i är läsbar på bakgrunden', (quality) => {
+    expect(contrast(qualityColor(quality), BACKGROUND)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('ger vitt för okänd kvalitet', () => {
     expect(qualityColor(99)).toBe('#ffffff');
   });
 });

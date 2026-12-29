@@ -2,9 +2,10 @@ import { useEffect } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CharacterPage } from './pages/CharacterPage.tsx';
 import { LeaderboardPage } from './pages/LeaderboardPage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 
 // HashRouter gör att länkar som /#/character/eu/sylvanas/Rooiben
-// fungerar även på GitHub Pages, som saknar stöd för server-routing.
+// fungerar på vilken statisk webbserver som helst, utan regler för omskrivning.
 export default function App() {
   return (
     <HashRouter>
@@ -12,7 +13,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LeaderboardPage />} />
         <Route path="/character/:region/:realm/:name" element={<CharacterPage />} />
-        <Route path="*" element={<LeaderboardPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </HashRouter>
   );

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { makeSeason } from '../test/fixtures.ts';
 import { startedSeasons } from './season.ts';

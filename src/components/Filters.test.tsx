@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { makeSeason } from '../test/fixtures.ts';
@@ -17,16 +17,16 @@ describe('Filters', () => {
   it('markerar vald region och dungeon', () => {
     renderFilters({ region: 'eu', dungeon: 'murder-row' });
 
-    expect(screen.getByRole('radio', { name: 'EU' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: 'Världen' })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('radio', { name: 'MR' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'EU' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Världen' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Murder Row' })).toBeChecked();
   });
 
-  it('visar en knapp per dungeon i säsongen plus "Alla dungeons"', () => {
+  it('visar ett val per dungeon i säsongen plus "Alla"', () => {
     renderFilters();
 
-    const dungeons = screen.getByRole('radiogroup', { name: 'Dungeon' });
-    expect(dungeons.querySelectorAll('button')).toHaveLength(3);
+    const dungeons = screen.getByRole('group', { name: 'Dungeon' });
+    expect(within(dungeons).getAllByRole('radio')).toHaveLength(3);
   });
 
   it('anropar onRegion när man väljer en region', async () => {
@@ -37,10 +37,19 @@ describe('Filters', () => {
     expect(onRegion).toHaveBeenCalledWith('kr');
   });
 
+  it('går att styra med piltangenterna', async () => {
+    const { onRegion } = renderFilters();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Världen' }));
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(onRegion).toHaveBeenCalledWith('eu');
+  });
+
   it('anropar onDungeon med dungeonens slug', async () => {
     const { onDungeon } = renderFilters();
 
-    await userEvent.click(screen.getByRole('radio', { name: 'DON' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Den of Nalorakk' }));
 
     expect(onDungeon).toHaveBeenCalledWith('den-of-nalorakk');
   });
